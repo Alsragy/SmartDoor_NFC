@@ -1,45 +1,87 @@
-# DormChain Admin Dashboard (frontend)
+# DormChain — SmartDoor NFC & Local EVM Audit Ledger
 
-Vite + React 19 + Tailwind CSS v4. Data saat ini berasal dari simulasi lokal (`SimulationService`).
+Proyek **DormChain** mengintegrasikan dashboard manajemen kunci pintu pintar NFC berbasis IoT (simulasi 24 node ESP32 Mesh, pembaca kartu MIFARE, baterai UPS, dan antrean *store-and-forward* luring) dengan buku besar audit *append-only* pada jaringan blockchain lokal **Hardhat (EVM)**.
 
-```powershell
-npm install
-npm run dev      # http://localhost:5173
-npm run build
-```
+Seluruh UID kartu fisik di-hash menggunakan **SHA-256** sebelum dicatat ke smart contract demi menjaga privasi penghuni.
 
-## Struktur
+---
+
+## Struktur Folder
 
 ```text
-/ (Root)
-  vite.config.js          # Konfigurasi Vite + Custom Middleware (/api/terminal-log) untuk log blockchain di terminal
-src/
-  config/                 # Konstanta (kuota per pintu, ambang baterai, timeout) & navigasi
-  services/
-    contract.js           # Kontrak antarmuka DataSource (JSDoc) + ServiceError
-    SimulationService.js  # Mock gateway ESP32 + local blockchain ledger + pengirim log terminal
-    mockData.js           # Data seed 24 kamar
-    selectors.js          # Turunan state untuk UI
-    dataSource.js         # Titik pemilihan adapter (berdasarkan VITE_DATA_SOURCE)
-  context/                # DormChainProvider (useSyncExternalStore) & ToastProvider
-  hooks/                  # Router hash, countdown, pagination, kontrol simulasi
-  components/
-    ui/                   # Button, StatusChip, Modal, ConfirmDialog, StatCard, ...
-    layout/               # Sidebar, Topbar, PageHeader, AppShell
-    doors/                # DoorCard, DoorGrid, BatteryIndicator
-    users/                # ResidentTable, EnrollmentModal, CountdownRing
-    audit/                # AuditTable, AuditStream, SyncBadge
-    overview/             # SummaryStats, AlertPanel
-    simulation/           # InternetToggle, DevPanel, OfflineBanner, LocalQueuePanel
-  pages/                  # Overview, DoorControl, Users, AuditLog
-  utils/                  # Sanitize, format, ids, cx
+SmartDoor_NFC/
+├── blockchain/                         # Proyek Hardhat (Solidity 0.8.24 + Ethers.js v6)
+│   ├── contracts/
+│   │   └── DormChainAudit.sol          # Smart contract append-only audit & kredensial NFC
+│   ├── scripts/
+│   │   ├── deploy.js                   # Deploy kontrak & auto-export ABI/alamat ke frontend
+│   │   └── smoke.js                    # Uji cepat transaksi pada jaringan lokal
+│   ├── test/
+│   │   └── DormChainAudit.test.js      # Unit test bukti audit (Chai / Hardhat)
+│   ├── hardhat.config.js               # Konfigurasi Solidity 0.8.24 & localhost (31337)
+│   └── package.json
+└── frontend/                           # Dashboard Admin (Vite + React 19 + Tailwind CSS v4)
+    ├── src/
+    │   ├── blockchain/
+    │   │   └── dormChainArtifact.json  # Dihasilkan otomatis oleh scripts/deploy.js
+    │   ├── services/
+    │   │   ├── contract.js             # Kontrak antarmuka DataSource & ServiceError
+    │   │   ├── dataSource.js           # Pemilih adapter ('hardhat' | 'simulation')
+    │   │   ├── hardhatClient.js        # Helper JsonRpcProvider & signer lokal Hardhat
+    │   │   ├── HardhatDataSource.js    # Adapter hybrid IoT simulasi + Hardhat on-chain
+    │   │   └── SimulationService.js    # Adapter murni in-memory (tanpa node Hardhat)
+    │   ├── components/
+    │   ├── context/
+    │   ├── hooks/
+    │   ├── pages/
+    │   └── utils/
+    ├── .env.example
+    └── package.json
 ```
 
-## Mengganti simulasi dengan perangkat sungguhan
+---
 
-Tahap simulasi saat ini menggunakan `SimulationService.js` untuk *mocking* data dan middleware di `vite.config.js` untuk mencetak proses blockchain ke terminal lokal. Untuk menyambungkan *frontend* ini ke perangkat keras IoT (ESP32) dan Backend sungguhan, ikuti langkah berikut:
+## Cara Menjalankan Proyek Secara Lokal (3 Terminal)
 
-1. **Buat Adapter Baru:** Buat *file* (mis. `src/services/MqttDataSource.js` atau `ApiDataSource.js`) yang mematuhi dan mengimplementasikan seluruh fungsi pada `contract.js` (`subscribe`, `getState`, `start`, `stop`, `unlockDoor`, `registerCredential`, dll) menggunakan pemanggilan API/MQTT ke *backend* asli Anda.
-2. **Matikan Fitur Simulasi:** Pada adapter baru Anda, set `capabilities = { simulation: false }`. Ini akan otomatis menyembunyikan elemen UI khusus *developer* seperti `InternetToggle`, `DevPanel`, dan memaksa data ditarik dari *server* sungguhan.
-3. **Pindahkan Log Terminal:** Pencetakan log (seperti status hashing SHA-256 dan blok baru) tidak lagi ditangani oleh *frontend* lewat `fetch('/api/terminal-log')`. Log keamanan ini akan sepenuhnya dieksekusi dan dicetak oleh server *backend* Node.js/Python Anda.
-4. **Ubah Environment Variable:** Tambahkan adapter baru Anda ke *switch case* di `src/services/dataSource.js` dan ubah variabel `VITE_DATA_SOURCE` di dalam file `.env` untuk menunjuk ke adapter asli tersebut.
+Pastikan dependensi sudah terpasang satu kali di kedua folder (`npm install` di `blockchain/` dan `frontend/`).
+
+### Terminal 1 — Jalankan Node Blockchain Lokal Hardhat
+```powershell
+cd blockchain
+npx hardhat node
+```
+Node RPC lokal akan berjalan di `http://127.0.0.1:8545` (`chainId: 31337`). Biarkan terminal ini tetap menyala.
+
+### Terminal 2 — Deploy Smart Contract & Export Artifact ke Frontend
+```powershell
+cd blockchain
+npx hardhat run scripts/deploy.js --network localhost
+```
+Skrip ini men-deploy `DormChainAudit` dan otomatis memperbarui `frontend/src/blockchain/dormChainArtifact.json` (berisi `address`, `abi`, `chainId`, dan `deployedAt`).
+
+> **Catatan:** Setiap kali `npx hardhat node` di-restart dari awal, jalankan ulang perintah deploy di Terminal 2 agar kontrak kembali terpasang di node lokal.
+
+### Terminal 3 — Jalankan Dashboard Frontend
+```powershell
+cd frontend
+npm run dev
+```
+Buka `http://localhost:5173` di browser. Pastikan `frontend/.env` berisi:
+```env
+VITE_DATA_SOURCE=hardhat
+VITE_RPC_URL=http://127.0.0.1:8545
+```
+
+Jika ingin menjalankan dashboard murni secara *in-memory* tanpa menyalakan Hardhat, ubah `VITE_DATA_SOURCE=simulation` di `frontend/.env`.
+
+---
+
+## Menjalankan Pengujian Audit Smart Contract
+
+Untuk menjalankan seluruh skenario unit test verifikasi audit (`REALTIME`, `recordOfflineBatch`, registrasi/pencabutan kredensial, otorisasi owner/gateway, dan validasi input):
+
+```powershell
+cd blockchain
+npx hardhat compile
+npx hardhat test
+```

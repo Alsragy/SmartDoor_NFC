@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { createDataSource } from '../services/dataSource';
+import { useToast } from './ToastContext';
 
 const DataSourceContext = createContext(null);
 
@@ -9,11 +10,22 @@ const DataSourceContext = createContext(null);
  */
 export function DormChainProvider({ children, dataSource: injected }) {
   const [dataSource] = useState(() => injected ?? createDataSource());
+  const { notify } = useToast();
 
   useEffect(() => {
+    const unsubscribeError = dataSource.subscribeError?.((err) => {
+      notify({
+        tone: 'critical',
+        title: err.title ?? 'Koneksi Blockchain Bermasalah',
+        message: err.message,
+      });
+    });
     dataSource.start();
-    return () => dataSource.stop();
-  }, [dataSource]);
+    return () => {
+      unsubscribeError?.();
+      dataSource.stop();
+    };
+  }, [dataSource, notify]);
 
   return <DataSourceContext.Provider value={dataSource}>{children}</DataSourceContext.Provider>;
 }
