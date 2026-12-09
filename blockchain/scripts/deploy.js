@@ -26,16 +26,22 @@ async function main() {
     deployedAt,
   };
 
-  const outputPath = path.resolve(
-    __dirname,
-    "../../frontend/src/blockchain/dormChainArtifact.json"
-  );
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, `${JSON.stringify(exportPayload, null, 2)}\n`, "utf8");
+  const exportTargets = [
+    path.resolve(__dirname, "../../frontend/src/blockchain/dormChainArtifact.json"),
+    path.resolve(__dirname, "../../backend/src/blockchain/dormChainArtifact.json"),
+  ];
+
+  const serialized = `${JSON.stringify(exportPayload, null, 2)}\n`;
+  for (const outputPath of exportTargets) {
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+    fs.writeFileSync(outputPath, serialized, "utf8");
+  }
 
   console.log(`[DormChain] Contract Address : ${address}`);
   console.log(`[DormChain] Deployed At      : ${deployedAt}`);
-  console.log(`[DormChain] Artifact Export  : ${outputPath}`);
+  for (const outputPath of exportTargets) {
+    console.log(`[DormChain] Artifact Export  : ${outputPath}`);
+  }
   console.log("------------------------------------------------------------");
 }
 

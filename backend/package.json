@@ -1,0 +1,18 @@
+{
+  "name": "dormchain-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Node.js IoT Gateway Backend (Express REST/SSE + MQTT Simulator + SHA-256 + Hardhat Ethers v6 Signer) for DormChain SmartDoor NFC",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "ethers": "^6.17.0",
+    "express": "^4.21.2"
+  }
+}

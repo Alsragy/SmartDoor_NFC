@@ -1,19 +1,24 @@
+import { BackendDataSource } from './BackendDataSource';
 import { HardhatDataSource } from './HardhatDataSource';
 import { SimulationService } from './SimulationService';
 
 /**
  * Titik tunggal pemilihan sumber data (plug-and-play).
  *
- * - `hardhat`    : IoT disimulasikan, ledger dicatat & dibaca dari smart contract
- *                  `DormChainAudit` di node Hardhat lokal (`VITE_RPC_URL`).
- * - `simulation` : Seluruh perangkat IoT & ledger berjalan in-memory tanpa Hardhat.
+ * - `backend`    : Direkomendasikan. Dashboard terhubung ke Node.js Backend Gateway
+ *                  (`VITE_API_URL`) yang menjalankan simulasi MQTT, hashing SHA-256,
+ *                  dan penandatanganan transaksi ke smart contract `DormChainAudit`.
+ * - `hardhat`    : IoT disimulasikan di browser, ledger dicatat langsung ke RPC Hardhat (`VITE_RPC_URL`).
+ * - `simulation` : Seluruh perangkat IoT & ledger berjalan in-memory tanpa Hardhat maupun backend.
  *
  * @returns {import('./contract').DataSource}
  */
 export function createDataSource() {
-  const mode = (import.meta.env.VITE_DATA_SOURCE ?? 'simulation').trim().toLowerCase();
+  const mode = (import.meta.env.VITE_DATA_SOURCE ?? 'backend').trim().toLowerCase();
 
   switch (mode) {
+    case 'backend':
+      return new BackendDataSource();
     case 'hardhat':
       return new HardhatDataSource();
     case 'simulation':
