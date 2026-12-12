@@ -1,12 +1,12 @@
-import { EXPIRING_SOON_DAYS, LOW_BATTERY_THRESHOLD } from '../config/constants';
-import { daysUntil, isSameDay } from '../utils/format';
+import { EXPIRING_SOON_DAYS, LOW_BATTERY_THRESHOLD } from '../config/constants.js';
+import { daysUntil, isSameDay } from '../utils/format.js';
 
 /**
- * Fungsi turunan murni dari DormChainState. Dipakai lewat useMemo di komponen
+ * Fungsi turunan murni dari DormChainState. Dipakai di lapisan UI
  * sehingga logika tampilan tidak tersebar di banyak tempat.
  */
 
-/** @param {import('./contract').DormChainState} state */
+/** @param {import('./contract.js').DormChainState} state */
 export function selectRoomViews(state) {
   return state.roomIds.map((roomId) => {
     const node = state.nodes[roomId];
@@ -35,7 +35,7 @@ export function selectCredentialStatus(credential, now = Date.now()) {
   return 'active';
 }
 
-/** @param {import('./contract').DormChainState} state */
+/** @param {import('./contract.js').DormChainState} state */
 export function selectSummary(state, rooms = selectRoomViews(state), now = Date.now()) {
   const todayLogs = state.auditLog.filter((e) => isSameDay(e.eventAt, now));
   const activeCredentials = state.credentials.filter((c) => c.status === 'active');

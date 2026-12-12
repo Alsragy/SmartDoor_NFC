@@ -1,10 +1,30 @@
 /**
- * Sanitasi & validasi input form.
+ * Sanitasi, validasi input form, dan escaping HTML (XSS protection).
  *
- * React sudah meng-escape output teks, tetapi input tetap dibersihkan di sini
- * karena nilainya nanti diteruskan ke MQTT payload / API / smart contract.
- * Aturan yang sama dipanggil ulang di service layer (batas kepercayaan).
+ * Input dibersihkan di sini karena nilainya diteruskan ke MQTT payload / API /
+ * smart contract. Aturan yang sama dipanggil ulang di service layer (batas kepercayaan).
+ * Untuk output teks ke template HTML di Vanilla JS, gunakan `escapeHtml()` atau `textContent`.
  */
+
+const HTML_ESCAPE_MAP = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+const HTML_ESCAPE_RE = /[&<>"']/g;
+
+/**
+ * Escape karakter khusus HTML (`&`, `<`, `>`, `"`, `'`) untuk mencegah XSS
+ * saat menyisipkan teks dinamis ke template HTML.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(HTML_ESCAPE_RE, (ch) => HTML_ESCAPE_MAP[ch]);
+}
 
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u206F]/g;

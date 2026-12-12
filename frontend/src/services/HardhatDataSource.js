@@ -1,17 +1,16 @@
-import dormChainArtifact from '../blockchain/dormChainArtifact.json';
 import {
   AUTO_RELOCK_MS,
   AUTO_TRAFFIC_INTERVAL_MS,
   DASHBOARD_OPERATOR,
   ROLES,
   ROLE_VALUES,
-} from '../config/constants';
-import { generateCardUid, generateId, sha256Hex } from '../utils/ids';
-import { sanitizeDate, sanitizeEnum, sanitizeName, sanitizePhone } from '../utils/sanitize';
-import { ServiceError } from './contract';
-import { createHardhatClient, DEFAULT_RPC_URL, toBytes32Hash, wrapRpcError } from './hardhatClient';
-import { createSeedState } from './mockData';
-import { sendToTerminal } from './SimulationService';
+} from '../config/constants.js';
+import { generateCardUid, generateId, sha256Hex } from '../utils/ids.js';
+import { sanitizeDate, sanitizeEnum, sanitizeName, sanitizePhone } from '../utils/sanitize.js';
+import { ServiceError } from './contract.js';
+import { createHardhatClient, DEFAULT_RPC_URL, toBytes32Hash, wrapRpcError } from './hardhatClient.js';
+import { createSeedState } from './mockData.js';
+import { sendToTerminal } from './SimulationService.js';
 
 const randomBetween = (min, max) => min + Math.random() * (max - min);
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
@@ -41,7 +40,7 @@ function createInitialHardhatState() {
     ledger: {
       network: HARDHAT_NETWORK_LABEL,
       blockNumber: 0,
-      contractAddress: dormChainArtifact?.address ?? '0x0000000000000000000000000000000000000000',
+      contractAddress: '0x0000000000000000000000000000000000000000',
       pingMs: 0,
       lastFlush: null,
     },
@@ -60,7 +59,7 @@ function createInitialHardhatState() {
  *   registrasi/pencabutan hash kartu NFC, serta pembacaan riwayat log) dieksekusi
  *   langsung pada smart contract `DormChainAudit` di jaringan Hardhat lokal.
  *
- * @implements {import('./contract').DataSource}
+ * @implements {import('./contract.js').DataSource}
  */
 export class HardhatDataSource {
   capabilities = Object.freeze({ simulation: true });
@@ -80,7 +79,7 @@ export class HardhatDataSource {
 
   constructor(rpcUrl = DEFAULT_RPC_URL) {
     this.#state = createInitialHardhatState();
-    this.#client = createHardhatClient(rpcUrl);
+    this.#client = createHardhatClient(rpcUrl || DEFAULT_RPC_URL);
   }
 
   // ------------------------------------------------------------------ store
@@ -110,7 +109,7 @@ export class HardhatDataSource {
   }
 
   #emitError(error, title = 'Koneksi Blockchain Hardhat Bermasalah', { throttle = false } = {}) {
-    const serviceError = wrapRpcError(error);
+    const serviceError = wrapRpcError(error, 'Operasi blockchain', this.#client.rpcUrl);
     const now = Date.now();
     if (throttle && now - this.#lastErrorToastAt < ERROR_TOAST_COOLDOWN_MS) {
       return;
@@ -195,6 +194,13 @@ export class HardhatDataSource {
 
   async #initializeBlockchain({ notifyOnFailure = false } = {}) {
     try {
+      const artifact = await this.#client.loadArtifact();
+      this.#update((s) => ({
+        ledger: {
+          ...s.ledger,
+          contractAddress: artifact.address,
+        },
+      }));
       const status = await this.#client.ping();
       this.#rpcReady = true;
       this.#update((s) => ({
@@ -215,7 +221,7 @@ export class HardhatDataSource {
       }
     } catch (error) {
       this.#rpcReady = false;
-      const serviceError = wrapRpcError(error, 'Inisialisasi koneksi Hardhat');
+      const serviceError = wrapRpcError(error, 'Inisialisasi koneksi Hardhat', this.#client.rpcUrl);
       sendToTerminal(`[Blockchain] ${serviceError.message}`, 'error');
       if (notifyOnFailure) {
         this.#emitError(serviceError, 'Node Hardhat Belum Terjangkau');
@@ -301,7 +307,7 @@ export class HardhatDataSource {
           direction,
           method,
           syncMode,
-          txHash: meta?.txHash ?? this.#client.getArtifact().address,
+          txHash: meta?.txHash ?? this.#state.ledger.contractAddress,
           blockNumber: meta?.blockNumber ?? this.#state.ledger.blockNumber,
         });
       }
@@ -499,7 +505,7 @@ export class HardhatDataSource {
         return entry;
       } catch (error) {
         this.#rpcReady = false;
-        throw wrapRpcError(error, `Pencatatan akses Kamar ${event.roomId}`);
+        throw wrapRpcError(error, `Pencatatan akses Kamar ${event.roomId}`, this.#client.rpcUrl);
       }
     });
   }
@@ -657,7 +663,7 @@ export class HardhatDataSource {
         localQueue: [...unsynced, ...s.localQueue],
       }));
 
-      const serviceError = wrapRpcError(error, 'Sinkronisasi batch luring');
+      const serviceError = wrapRpcError(error, 'Sinkronisasi batch luring', this.#client.rpcUrl);
       sendToTerminal(`[Sync] ${serviceError.message}`, 'error');
       if (rethrowOnError) throw serviceError;
       this.#emitError(serviceError, 'Sinkronisasi Batch Luring Gagal');
@@ -702,7 +708,7 @@ export class HardhatDataSource {
 
       return { txHash: entry.txHash };
     } catch (error) {
-      const serviceError = wrapRpcError(error, `Buka Pintu Kamar ${roomId}`);
+      const serviceError = wrapRpcError(error, `Buka Pintu Kamar ${roomId}`, this.#client.rpcUrl);
       sendToTerminal(
         `[Door] Buka Pintu Kamar ${roomId} DITOLAK | ${serviceError.code}: ${serviceError.message}`,
         'error',
@@ -845,7 +851,7 @@ export class HardhatDataSource {
     try {
       return await this.#registerCredential(payload, uid);
     } catch (error) {
-      const serviceError = wrapRpcError(error, 'Pendaftaran kartu NFC');
+      const serviceError = wrapRpcError(error, 'Pendaftaran kartu NFC', this.#client.rpcUrl);
       sendToTerminal(
         `[NFC] Pendaftaran kartu GAGAL | ${serviceError.code}: ${serviceError.message}`,
         'error',
@@ -970,7 +976,7 @@ export class HardhatDataSource {
       );
       return { txHash };
     } catch (error) {
-      const serviceError = wrapRpcError(error, 'Pencabutan akses kartu');
+      const serviceError = wrapRpcError(error, 'Pencabutan akses kartu', this.#client.rpcUrl);
       sendToTerminal(
         `[Credential] Pencabutan akses GAGAL | ${serviceError.code}: ${serviceError.message}`,
         'error',

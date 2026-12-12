@@ -4,11 +4,11 @@ import {
   DASHBOARD_OPERATOR,
   ROLES,
   ROLE_VALUES,
-} from '../config/constants';
-import { generateCardUid, generateId, generateTxHash, sha256Hex } from '../utils/ids';
-import { sanitizeDate, sanitizeEnum, sanitizeName, sanitizePhone } from '../utils/sanitize';
-import { ServiceError } from './contract';
-import { createSeedState } from './mockData';
+} from '../config/constants.js';
+import { generateCardUid, generateId, generateTxHash, sha256Hex } from '../utils/ids.js';
+import { sanitizeDate, sanitizeEnum, sanitizeName, sanitizePhone } from '../utils/sanitize.js';
+import { ServiceError } from './contract.js';
+import { createSeedState } from './mockData.js';
 
 const randomBetween = (min, max) => min + Math.random() * (max - min);
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
@@ -17,12 +17,12 @@ const DIRECTION_LABEL = { in: 'MASUK', out: 'KELUAR' };
 
 // ------------------------------------------------------- terminal logging
 
-const TERMINAL_LOG_ENABLED = import.meta.env.DEV && typeof window !== 'undefined' && typeof fetch === 'function';
+const TERMINAL_LOG_ENABLED = typeof window !== 'undefined' && typeof fetch === 'function';
 let terminalQueue = Promise.resolve();
 
 /**
- * Kirim satu baris log ke terminal `npm run dev` (POST /api/terminal-log,
- * dicetak oleh plugin di vite.config.js). Pengiriman dirantai agar urutan
+ * Kirim satu baris log ke terminal `node server.js` (POST /api/terminal-log,
+ * dicetak oleh server HTTP lokal di frontend/server.js). Pengiriman dirantai agar urutan
  * baris di terminal sama dengan urutan proses. Error ditelan agar UI aman.
  *
  * @param {string} logMessage
@@ -46,12 +46,11 @@ export function sendToTerminal(logMessage, type = 'info') {
 /**
  * Sumber data simulasi: meniru gateway ESP32 Mesh + smart contract Polygon.
  *
- * - Menyimpan state di memori dan memberi tahu subscriber setiap ada perubahan
- *   (kompatibel dengan React `useSyncExternalStore`).
+ * - Menyimpan state di memori dan memberi tahu subscriber setiap ada perubahan.
  * - Saat "internet" mati, setiap tap disimpan di antrean lokal (store-and-forward)
  *   lalu dikirim ke ledger sebagai "Susulan Luring" ketika koneksi pulih.
  *
- * @implements {import('./contract').DataSource}
+ * @implements {import('./contract.js').DataSource}
  */
 export class SimulationService {
   capabilities = Object.freeze({ simulation: true });

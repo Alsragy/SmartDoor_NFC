@@ -1,6 +1,6 @@
-import { FLOORS, LEDGER_NETWORK } from '../config/constants';
-import { isoDateFromNow } from '../utils/format';
-import { generateTxHash } from '../utils/ids';
+import { FLOORS, LEDGER_NETWORK } from '../config/constants.js';
+import { isoDateFromNow } from '../utils/format.js';
+import { generateTxHash } from '../utils/ids.js';
 
 const ROOMS_PER_FLOOR = 8;
 const INITIAL_BLOCK = 54_219_842;
@@ -133,7 +133,7 @@ function buildAuditLog(now, credentials) {
   });
 }
 
-/** @returns {import('./contract').DormChainState} */
+/** @returns {import('./contract.js').DormChainState} */
 export function createSeedState(now = Date.now()) {
   const roomIds = FLOORS.flatMap((floor) =>
     Array.from({ length: ROOMS_PER_FLOOR }, (_, i) => `${floor}${String(i + 1).padStart(2, '0')}`),

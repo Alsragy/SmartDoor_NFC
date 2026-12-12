@@ -1,11 +1,8 @@
-import { ROLES } from '../config/constants';
-import { ServiceError } from './contract';
-import { createSeedState } from './mockData';
+import { ROLES } from '../config/constants.js';
+import { ServiceError } from './contract.js';
+import { createSeedState } from './mockData.js';
 
-export const DEFAULT_API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:4000').replace(
-  /\/+$/,
-  '',
-);
+export const DEFAULT_API_URL = 'http://127.0.0.1:4000';
 
 const ERROR_TOAST_COOLDOWN_MS = 6000;
 const SSE_RETRY_MS = 3000;
@@ -33,7 +30,7 @@ function createInitialBackendState() {
  * Seluruh hashing SHA-256, simulasi MQTT pub/sub, antrean store-and-forward, dan
  * penandatanganan transaksi smart contract `DormChainAudit` dilakukan di Node.js backend.
  *
- * @implements {import('./contract').DataSource}
+ * @implements {import('./contract.js').DataSource}
  */
 export class BackendDataSource {
   capabilities = Object.freeze({ simulation: true });
@@ -50,7 +47,7 @@ export class BackendDataSource {
   #pendingTap = null;
 
   constructor(apiUrl = DEFAULT_API_URL) {
-    this.#apiUrl = apiUrl.replace(/\/+$/, '');
+    this.#apiUrl = String(apiUrl || DEFAULT_API_URL).replace(/\/+$/, '');
     this.#state = createInitialBackendState();
   }
 

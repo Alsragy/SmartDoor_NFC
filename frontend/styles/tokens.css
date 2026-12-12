@@ -1,0 +1,162 @@
+/*
+ * Obsidian Telemetry — Design Tokens
+ * All fonts, surface/semantic colors, typography scale, radii, spacing,
+ * z-index layers, ambient glow shadows, transitions, and animations.
+ */
+
+:root {
+  /* Typography families */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Surfaces */
+  --color-canvas: #0b0f17;
+  --color-surface: #0f131c;
+  --color-surface-container: #111827;
+  --color-surface-card: #1e293b;
+  --color-surface-modal: #0f172a;
+  --color-placeholder: #64748b;
+
+  /* Neutral text hierarchy (Tailwind Slate equivalents) */
+  --color-white: #ffffff;
+  --color-text-primary: #f1f5f9;
+  --color-text-base: #e2e8f0;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #64748b;
+  --color-text-faint: #475569;
+
+  /* Semantic palette */
+  --color-primary: #10b981;
+  --color-primary-light: #34d399;
+  --color-on-primary: #042f2e;
+  --color-secondary: #06b6d4;
+  --color-secondary-light: #38bdf8;
+  --color-tertiary: #f59e0b;
+  --color-tertiary-light: #fbbf24;
+  --color-critical: #f43f5e;
+  --color-critical-light: #fb7185;
+
+  /* Hairline borders */
+  --border-row: rgb(255 255 255 / 0.04);
+  --border-subtle: rgb(255 255 255 / 0.06);
+  --border-default: rgb(255 255 255 / 0.08);
+  --border-glass: rgb(255 255 255 / 0.1);
+  --border-strong: rgb(255 255 255 / 0.12);
+  --border-bright: rgb(255 255 255 / 0.15);
+
+  /* Typography scale */
+  --text-headline-xl: 36px;
+  --text-headline-xl-lh: 44px;
+  --text-headline-xl-ls: -0.02em;
+  --text-headline-xl-fw: 700;
+
+  --text-headline-lg: 28px;
+  --text-headline-lg-lh: 36px;
+  --text-headline-lg-ls: -0.01em;
+  --text-headline-lg-fw: 600;
+
+  --text-headline-md: 20px;
+  --text-headline-md-lh: 28px;
+  --text-headline-md-ls: -0.005em;
+  --text-headline-md-fw: 600;
+
+  --text-headline-sm: 16px;
+  --text-headline-sm-lh: 24px;
+  --text-headline-sm-fw: 600;
+
+  --text-label-mono-md: 13px;
+  --text-label-mono-md-lh: 18px;
+  --text-label-mono-md-ls: 0.02em;
+  --text-label-mono-md-fw: 500;
+
+  --text-label-mono-sm: 11px;
+  --text-label-mono-sm-lh: 14px;
+  --text-label-mono-sm-ls: 0.04em;
+  --text-label-mono-sm-fw: 500;
+
+  --text-caption: 11px;
+  --text-caption-lh: 14px;
+  --text-caption-ls: 0.02em;
+  --text-caption-fw: 500;
+
+  /* Border radii */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Layout dimensions */
+  --sidebar-width: 16.25rem;
+  --sidebar-collapsed: 5rem;
+  --topbar-height: 4rem;
+  --content-max-width: 1680px;
+
+  /* Z-index layers */
+  --z-topbar: 30;
+  --z-sidebar: 40;
+  --z-mobile-nav: 40;
+  --z-drawer-backdrop: 45;
+  --z-drawer: 48;
+  --z-dev-panel: 50;
+  --z-modal: 55;
+  --z-toast: 60;
+
+  /* Ambient glows (replacing drop shadows) */
+  --shadow-glow-primary: 0 0 20px -4px rgb(16 185 129 / 0.25);
+  --shadow-glow-critical: 0 0 24px -4px rgb(244 63 94 / 0.35);
+  --shadow-glow-secondary: 0 0 20px -4px rgb(6 182 212 / 0.25);
+  --shadow-glow-tertiary: 0 0 20px -4px rgb(245 158 11 / 0.25);
+  --shadow-modal: 0 25px 50px -12px rgb(0 0 0 / 0.7);
+
+  /* Motion */
+  --transition-fast: 120ms ease;
+  --transition-base: 160ms ease;
+  --transition-slow: 300ms ease;
+  --animate-fade-in: fade-in 160ms ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,8 +1,62 @@
-import { Contract, JsonRpcProvider } from 'ethers';
-import dormChainArtifact from '../blockchain/dormChainArtifact.json';
-import { ServiceError } from './contract';
+import { ethers } from '/vendor/ethers.js';
+import { ServiceError } from './contract.js';
 
-export const DEFAULT_RPC_URL = import.meta.env.VITE_RPC_URL || 'http://127.0.0.1:8545';
+const { Contract, JsonRpcProvider } = ethers;
+
+export const DEFAULT_RPC_URL = 'http://127.0.0.1:8545';
+export const ARTIFACT_URL = '/src/blockchain/dormChainArtifact.json';
+
+let cachedArtifact = null;
+
+/**
+ * Muat artifact kontrak `DormChainAudit` secara dinamis via `fetch()`.
+ * Menghindari static JSON import agar kompatibel 100% dengan native browser ESM.
+ *
+ * @param {{ forceReload?: boolean, url?: string }} [options]
+ * @returns {Promise<{ address: string, abi: Array<object>, chainId?: number, deployedAt?: string }>}
+ */
+export async function loadDormChainArtifact({ forceReload = false, url = ARTIFACT_URL } = {}) {
+  if (cachedArtifact && !forceReload) {
+    return cachedArtifact;
+  }
+
+  let response;
+  try {
+    response = await fetch(url, { cache: 'no-store' });
+  } catch {
+    throw new ServiceError(
+      'OFFLINE',
+      `Gagal memuat artifact kontrak (${url}). Pastikan server frontend berjalan dan kontrak sudah di-deploy.`,
+    );
+  }
+
+  if (!response.ok) {
+    throw new ServiceError(
+      'OFFLINE',
+      `Artifact kontrak tidak ditemukan (HTTP ${response.status}). Jalankan skrip deploy Hardhat terlebih dahulu: npx hardhat run scripts/deploy.js --network localhost`,
+    );
+  }
+
+  let artifact;
+  try {
+    artifact = await response.json();
+  } catch {
+    throw new ServiceError(
+      'INVALID',
+      'Format artifact kontrak dormChainArtifact.json tidak valid. Jalankan ulang skrip deploy Hardhat.',
+    );
+  }
+
+  if (!artifact?.address || !Array.isArray(artifact?.abi)) {
+    throw new ServiceError(
+      'OFFLINE',
+      'Artifact kontrak belum tersedia atau tidak lengkap. Jalankan skrip deploy Hardhat terlebih dahulu.',
+    );
+  }
+
+  cachedArtifact = artifact;
+  return artifact;
+}
 
 /**
  * CATATAN KEAMANAN & ARSITEKTUR (PENTING):
@@ -16,34 +70,44 @@ export const DEFAULT_RPC_URL = import.meta.env.VITE_RPC_URL || 'http://127.0.0.1
  * terotentikasi (ESP32 -> MQTT over TLS -> Backend Gateway Signer -> Smart Contract).
  */
 export function createHardhatClient(rpcUrl = DEFAULT_RPC_URL) {
-  const provider = new JsonRpcProvider(rpcUrl);
+  const effectiveRpcUrl = String(rpcUrl || DEFAULT_RPC_URL).replace(/\/+$/, '');
+  const provider = new JsonRpcProvider(effectiveRpcUrl);
   // Matikan polling agresif bawaan agar konsol tidak banjir log saat node lokal belum dinyalakan.
   provider.pollingInterval = 4000;
 
   let writeQueue = Promise.resolve();
+  let artifactCache = null;
+
+  async function loadArtifact(forceReload = false) {
+    if (artifactCache && !forceReload) {
+      return artifactCache;
+    }
+    artifactCache = await loadDormChainArtifact({ forceReload });
+    return artifactCache;
+  }
 
   function getArtifact() {
-    if (!dormChainArtifact?.address || !Array.isArray(dormChainArtifact?.abi)) {
+    if (!artifactCache?.address || !Array.isArray(artifactCache?.abi)) {
       throw new ServiceError(
         'OFFLINE',
-        'Artifact kontrak belum tersedia. Jalankan skrip deploy Hardhat terlebih dahulu.',
+        'Artifact kontrak belum dimuat. Jalankan skrip deploy Hardhat terlebih dahulu.',
       );
     }
-    return dormChainArtifact;
+    return artifactCache;
   }
 
   async function assertContractDeployed() {
-    const artifact = getArtifact();
+    const artifact = await loadArtifact();
     let code;
     try {
       code = await provider.getCode(artifact.address);
     } catch (error) {
-      throw wrapRpcError(error, 'Menghubungi node Hardhat');
+      throw wrapRpcError(error, 'Menghubungi node Hardhat', effectiveRpcUrl);
     }
     if (!code || code === '0x') {
       throw new ServiceError(
         'OFFLINE',
-        `Kontrak DormChainAudit belum ter-deploy di ${artifact.address} (${rpcUrl}). Jalankan: npx hardhat run scripts/deploy.js --network localhost`,
+        `Kontrak DormChainAudit belum ter-deploy di ${artifact.address} (${effectiveRpcUrl}). Jalankan: npx hardhat run scripts/deploy.js --network localhost`,
       );
     }
     return artifact;
@@ -65,7 +129,7 @@ export function createHardhatClient(rpcUrl = DEFAULT_RPC_URL) {
         pingMs,
       };
     } catch (error) {
-      throw wrapRpcError(error, 'Memeriksa koneksi RPC Hardhat');
+      throw wrapRpcError(error, 'Memeriksa koneksi RPC Hardhat', effectiveRpcUrl);
     }
   }
 
@@ -82,7 +146,7 @@ export function createHardhatClient(rpcUrl = DEFAULT_RPC_URL) {
       const signer = await provider.getSigner(0);
       return new Contract(artifact.address, artifact.abi, signer);
     } catch (error) {
-      throw wrapRpcError(error, 'Mengambil signer lokal Hardhat');
+      throw wrapRpcError(error, 'Mengambil signer lokal Hardhat', effectiveRpcUrl);
     }
   }
 
@@ -105,8 +169,9 @@ export function createHardhatClient(rpcUrl = DEFAULT_RPC_URL) {
   }
 
   return {
-    rpcUrl,
+    rpcUrl: effectiveRpcUrl,
     provider,
+    loadArtifact,
     getArtifact,
     ping,
     getReadContract,
@@ -132,7 +197,7 @@ export function toBytes32Hash(sha256HexString) {
  * Terjemahkan error teknis Ethers.js / jaringan menjadi `ServiceError` yang bersih
  * untuk ditampilkan sebagai toast atau pesan dialog di UI tanpa membuat aplikasi crash.
  */
-export function wrapRpcError(error, action = 'Operasi blockchain') {
+export function wrapRpcError(error, action = 'Operasi blockchain', rpcUrl = DEFAULT_RPC_URL) {
   if (error instanceof ServiceError) return error;
 
   const rawMessage = String(error?.shortMessage || error?.reason || error?.message || '');
@@ -149,7 +214,7 @@ export function wrapRpcError(error, action = 'Operasi blockchain') {
   if (isConnectionFailure) {
     return new ServiceError(
       'OFFLINE',
-      `${action} gagal: Node Hardhat di ${DEFAULT_RPC_URL} tidak dapat dijangkau. Pastikan "npx hardhat node" sedang berjalan.`,
+      `${action} gagal: Node Hardhat di ${rpcUrl} tidak dapat dijangkau. Pastikan "npx hardhat node" sedang berjalan.`,
     );
   }
 
