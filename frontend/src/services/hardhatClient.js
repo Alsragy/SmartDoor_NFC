@@ -1,8 +1,69 @@
-import { Contract, JsonRpcProvider } from 'ethers';
-import dormChainArtifact from '../blockchain/dormChainArtifact.json';
-import { ServiceError } from './contract';
+import { ethers } from '/vendor/ethers.js';
+import { DEFAULT_CONFIG, getConfig } from '../config/runtime.js';
+import { ServiceError } from './contract.js';
 
-export const DEFAULT_RPC_URL = import.meta.env.VITE_RPC_URL || 'http://127.0.0.1:8545';
+const { Contract, JsonRpcProvider } = ethers;
+
+export const DEFAULT_RPC_URL = DEFAULT_CONFIG.rpcUrl;
+const ARTIFACT_URL = '/src/blockchain/dormChainArtifact.json';
+
+let artifactCache = null;
+
+function validateArtifact(artifact) {
+  if (!artifact?.address || !Array.isArray(artifact?.abi) || artifact.abi.length === 0) {
+    throw new ServiceError(
+      'OFFLINE',
+      'Artifact kontrak belum tersedia atau tidak lengkap. Jalankan: npx hardhat run scripts/deploy.js --network localhost',
+    );
+  }
+  return artifact;
+}
+
+/**
+ * Memuat artifact kontrak secara dinamis via fetch agar aplikasi tetap bisa
+ * berjalan walau kontrak Hardhat belum di-deploy.
+ */
+export async function loadArtifact({ force = false } = {}) {
+  if (artifactCache && !force) return artifactCache;
+
+  if (typeof fetch !== 'function') {
+    throw new ServiceError('OFFLINE', 'Fetch API tidak tersedia untuk memuat artifact kontrak.');
+  }
+
+  let response;
+  try {
+    response = await fetch(ARTIFACT_URL, { cache: 'no-store' });
+  } catch {
+    throw new ServiceError(
+      'OFFLINE',
+      `Gagal memuat ${ARTIFACT_URL}. Pastikan server frontend berjalan.`,
+    );
+  }
+
+  if (!response.ok) {
+    throw new ServiceError(
+      'OFFLINE',
+      `Artifact kontrak belum tersedia (HTTP ${response.status}). Jalankan skrip deploy Hardhat terlebih dahulu: npx hardhat run scripts/deploy.js --network localhost`,
+    );
+  }
+
+  let parsed;
+  try {
+    parsed = await response.json();
+  } catch {
+    throw new ServiceError(
+      'OFFLINE',
+      'Format artifact kontrak (dormChainArtifact.json) tidak valid.',
+    );
+  }
+
+  artifactCache = validateArtifact(parsed);
+  return artifactCache;
+}
+
+export function getCachedArtifact() {
+  return artifactCache;
+}
 
 /**
  * CATATAN KEAMANAN & ARSITEKTUR (PENTING):
@@ -15,35 +76,30 @@ export const DEFAULT_RPC_URL = import.meta.env.VITE_RPC_URL || 'http://127.0.0.1
  * `revokeCredentialHash`) wajib ditandatangani oleh layanan Backend IoT Gateway resmi yang
  * terotentikasi (ESP32 -> MQTT over TLS -> Backend Gateway Signer -> Smart Contract).
  */
-export function createHardhatClient(rpcUrl = DEFAULT_RPC_URL) {
-  const provider = new JsonRpcProvider(rpcUrl);
+export function createHardhatClient(rpcUrl) {
+  const resolvedRpcUrl = rpcUrl || getConfig().rpcUrl || DEFAULT_RPC_URL;
+  const provider = new JsonRpcProvider(resolvedRpcUrl);
   // Matikan polling agresif bawaan agar konsol tidak banjir log saat node lokal belum dinyalakan.
   provider.pollingInterval = 4000;
 
   let writeQueue = Promise.resolve();
 
   function getArtifact() {
-    if (!dormChainArtifact?.address || !Array.isArray(dormChainArtifact?.abi)) {
-      throw new ServiceError(
-        'OFFLINE',
-        'Artifact kontrak belum tersedia. Jalankan skrip deploy Hardhat terlebih dahulu.',
-      );
-    }
-    return dormChainArtifact;
+    return loadArtifact();
   }
 
   async function assertContractDeployed() {
-    const artifact = getArtifact();
+    const artifact = await loadArtifact();
     let code;
     try {
       code = await provider.getCode(artifact.address);
     } catch (error) {
-      throw wrapRpcError(error, 'Menghubungi node Hardhat');
+      throw wrapRpcError(error, 'Menghubungi node Hardhat', resolvedRpcUrl);
     }
     if (!code || code === '0x') {
       throw new ServiceError(
         'OFFLINE',
-        `Kontrak DormChainAudit belum ter-deploy di ${artifact.address} (${rpcUrl}). Jalankan: npx hardhat run scripts/deploy.js --network localhost`,
+        `Kontrak DormChainAudit belum ter-deploy di ${artifact.address} (${resolvedRpcUrl}). Jalankan: npx hardhat run scripts/deploy.js --network localhost`,
       );
     }
     return artifact;
@@ -65,7 +121,7 @@ export function createHardhatClient(rpcUrl = DEFAULT_RPC_URL) {
         pingMs,
       };
     } catch (error) {
-      throw wrapRpcError(error, 'Memeriksa koneksi RPC Hardhat');
+      throw wrapRpcError(error, 'Memeriksa koneksi RPC Hardhat', resolvedRpcUrl);
     }
   }
 
@@ -82,7 +138,7 @@ export function createHardhatClient(rpcUrl = DEFAULT_RPC_URL) {
       const signer = await provider.getSigner(0);
       return new Contract(artifact.address, artifact.abi, signer);
     } catch (error) {
-      throw wrapRpcError(error, 'Mengambil signer lokal Hardhat');
+      throw wrapRpcError(error, 'Mengambil signer lokal Hardhat', resolvedRpcUrl);
     }
   }
 
@@ -105,9 +161,11 @@ export function createHardhatClient(rpcUrl = DEFAULT_RPC_URL) {
   }
 
   return {
-    rpcUrl,
+    rpcUrl: resolvedRpcUrl,
     provider,
+    loadArtifact,
     getArtifact,
+    getCachedArtifact,
     ping,
     getReadContract,
     getWriteContract,
@@ -132,7 +190,11 @@ export function toBytes32Hash(sha256HexString) {
  * Terjemahkan error teknis Ethers.js / jaringan menjadi `ServiceError` yang bersih
  * untuk ditampilkan sebagai toast atau pesan dialog di UI tanpa membuat aplikasi crash.
  */
-export function wrapRpcError(error, action = 'Operasi blockchain') {
+export function wrapRpcError(
+  error,
+  action = 'Operasi blockchain',
+  rpcUrl = getConfig().rpcUrl || DEFAULT_RPC_URL,
+) {
   if (error instanceof ServiceError) return error;
 
   const rawMessage = String(error?.shortMessage || error?.reason || error?.message || '');
@@ -149,7 +211,7 @@ export function wrapRpcError(error, action = 'Operasi blockchain') {
   if (isConnectionFailure) {
     return new ServiceError(
       'OFFLINE',
-      `${action} gagal: Node Hardhat di ${DEFAULT_RPC_URL} tidak dapat dijangkau. Pastikan "npx hardhat node" sedang berjalan.`,
+      `${action} gagal: Node Hardhat di ${rpcUrl} tidak dapat dijangkau. Pastikan "npx hardhat node" sedang berjalan.`,
     );
   }
 

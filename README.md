@@ -39,22 +39,28 @@ SmartDoor_NFC/
 │   │   └── backend.test.js             # Unit & integration test (node:test)
 │   ├── .env.example
 │   └── package.json
-└── frontend/                           # Dashboard Admin (Vite + React 19 + Tailwind CSS v4)
+└── frontend/                           # Dashboard Admin (Vanilla JS ES Modules + Pure CSS + Node server.js)
+    ├── server.js                       # HTTP server native Node.js (static, /api/config, /vendor/ethers.js, /api/terminal-log)
+    ├── index.html                      # Entry HTML (#app-root, #modal-root, #toast-root)
+    ├── styles/                         # CSS modular murni (tokens.css, base.css, layout.css, components.css)
     ├── src/
+    │   ├── app.js                      # Bootstrap aplikasi, router hash & subscription DataSource
     │   ├── blockchain/
     │   │   └── dormChainArtifact.json  # Dihasilkan otomatis oleh scripts/deploy.js
+    │   ├── config/                     # Konstanta bisnis, navigasi & runtime config (/api/config)
+    │   ├── lib/                        # Helper DOM aman-XSS, hash router, toast & kontrol simulasi
     │   ├── services/
     │   │   ├── contract.js             # Kontrak antarmuka DataSource & ServiceError
     │   │   ├── dataSource.js           # Pemilih adapter ('backend' | 'hardhat' | 'simulation')
     │   │   ├── BackendDataSource.js    # Adapter REST + SSE ke Node.js Backend Gateway (default)
-    │   │   ├── hardhatClient.js        # Helper JsonRpcProvider & signer lokal Hardhat
+    │   │   ├── hardhatClient.js        # Helper JsonRpcProvider & signer lokal Hardhat (/vendor/ethers.js)
     │   │   ├── HardhatDataSource.js    # Adapter hybrid IoT simulasi + Hardhat langsung
-    │   │   └── SimulationService.js    # Adapter murni in-memory (tanpa backend & tanpa Hardhat)
-    │   ├── components/
-    │   ├── context/
-    │   ├── hooks/
-    │   ├── pages/
-    │   └── utils/
+    │   │   ├── SimulationService.js    # Adapter murni in-memory (tanpa backend & tanpa Hardhat)
+    │   │   ├── mockData.js             # Seed awal 24 kamar
+    │   │   └── selectors.js            # Selector state untuk UI
+    │   ├── components/                 # Komponen UI Vanilla JS (ui, layout, overview, doors, users, audit, simulation)
+    │   ├── pages/                      # OverviewPage.js, DoorControlPage.js, UsersPage.js, AuditLogPage.js
+    │   └── utils/                      # Sanitize, format, ids (SHA-256 Web Crypto), cx
     ├── .env.example
     └── package.json
 ```
@@ -91,19 +97,22 @@ Server REST API + SSE + Simulator Broker MQTT akan berjalan di `http://127.0.0.1
 ### Terminal 4 — Jalankan Dashboard Frontend
 ```powershell
 cd frontend
-npm run dev
+node server.js
 ```
-Buka `http://localhost:5173` di browser. Pastikan `frontend/.env` berisi:
+*(Atau gunakan `npm start` / `npm run dev`, keduanya menjalankan `node server.js`.)*
+
+Buka `http://localhost:5173` di browser. Pastikan `frontend/.env` (salin dari `frontend/.env.example` bila perlu) berisi:
 ```env
-VITE_DATA_SOURCE=backend
-VITE_API_URL=http://127.0.0.1:4000
-VITE_RPC_URL=http://127.0.0.1:8545
+PORT=5173
+DATA_SOURCE=backend
+API_URL=http://127.0.0.1:4000
+RPC_URL=http://127.0.0.1:8545
 ```
 
 Opsi mode lain di `frontend/.env`:
-- `VITE_DATA_SOURCE=backend` *(default)* — Dashboard terhubung ke **Node.js Backend Gateway** (`backend/`).
-- `VITE_DATA_SOURCE=hardhat` — Browser terhubung langsung ke RPC Hardhat lokal tanpa backend.
-- `VITE_DATA_SOURCE=simulation` — Mode demo murni *in-memory* tanpa backend maupun Hardhat.
+- `DATA_SOURCE=backend` *(default)* — Dashboard terhubung ke **Node.js Backend Gateway** (`backend/`).
+- `DATA_SOURCE=hardhat` — Browser terhubung langsung ke RPC Hardhat lokal tanpa backend.
+- `DATA_SOURCE=simulation` — Mode demo murni *in-memory* tanpa backend maupun Hardhat.
 
 ---
 

@@ -1,10 +1,25 @@
 /**
- * Sanitasi & validasi input form.
+ * Sanitasi & validasi input form serta escaping HTML untuk DOM Vanilla JS.
  *
- * React sudah meng-escape output teks, tetapi input tetap dibersihkan di sini
- * karena nilainya nanti diteruskan ke MQTT payload / API / smart contract.
+ * Input dibersihkan sebelum diteruskan ke MQTT payload / API / smart contract,
+ * dan output teks yang dirender ke innerHTML wajib di-escape dengan `escapeHtml`
+ * atau dipasang via `textContent`.
  * Aturan yang sama dipanggil ulang di service layer (batas kepercayaan).
  */
+
+const HTML_ESCAPE_MAP = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+/** Escape karakter HTML berbahaya (`& < > " '`) agar aman saat dirender ke DOM. */
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value).replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch]);
+}
 
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u206F]/g;

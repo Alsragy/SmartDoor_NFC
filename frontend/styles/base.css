@@ -1,0 +1,372 @@
+/*
+ * Base reset, scrollbar, selection, typography scales, and core utility helpers.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-canvas);
+  color: var(--color-slate-200);
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+svg {
+  display: block;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-surface-card);
+  border-radius: var(--radius-full);
+}
+
+/* Accessibility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Font families */
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+/* Typography scales */
+.text-headline-xl {
+  font-family: var(--font-display);
+  font-size: var(--text-headline-xl);
+  line-height: var(--text-headline-xl--line-height);
+  letter-spacing: var(--text-headline-xl--letter-spacing);
+  font-weight: var(--text-headline-xl--font-weight);
+}
+
+.text-headline-lg {
+  font-family: var(--font-display);
+  font-size: var(--text-headline-lg);
+  line-height: var(--text-headline-lg--line-height);
+  letter-spacing: var(--text-headline-lg--letter-spacing);
+  font-weight: var(--text-headline-lg--font-weight);
+}
+
+.text-headline-md {
+  font-family: var(--font-display);
+  font-size: var(--text-headline-md);
+  line-height: var(--text-headline-md--line-height);
+  letter-spacing: var(--text-headline-md--letter-spacing);
+  font-weight: var(--text-headline-md--font-weight);
+}
+
+.text-headline-sm {
+  font-family: var(--font-display);
+  font-size: var(--text-headline-sm);
+  line-height: var(--text-headline-sm--line-height);
+  font-weight: var(--text-headline-sm--font-weight);
+}
+
+.text-label-mono-md {
+  font-family: var(--font-mono);
+  font-size: var(--text-label-mono-md);
+  line-height: var(--text-label-mono-md--line-height);
+  letter-spacing: var(--text-label-mono-md--letter-spacing);
+  font-weight: var(--text-label-mono-md--font-weight);
+}
+
+.text-label-mono-sm {
+  font-family: var(--font-mono);
+  font-size: var(--text-label-mono-sm);
+  line-height: var(--text-label-mono-sm--line-height);
+  letter-spacing: var(--text-label-mono-sm--letter-spacing);
+  font-weight: var(--text-label-mono-sm--font-weight);
+}
+
+.text-caption {
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  letter-spacing: var(--text-caption--letter-spacing);
+  font-weight: var(--text-caption--font-weight);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-slate-400);
+}
+
+/* Text colors */
+.text-white {
+  color: var(--color-white);
+}
+
+.text-slate-100 {
+  color: var(--color-slate-100);
+}
+
+.text-slate-200 {
+  color: var(--color-slate-200);
+}
+
+.text-slate-300 {
+  color: var(--color-slate-300);
+}
+
+.text-slate-400 {
+  color: var(--color-slate-400);
+}
+
+.text-slate-500 {
+  color: var(--color-slate-500);
+}
+
+.text-slate-600 {
+  color: var(--color-slate-600);
+}
+
+.text-primary {
+  color: var(--color-primary);
+}
+
+.text-primary-light {
+  color: var(--color-primary-light);
+}
+
+.text-secondary {
+  color: var(--color-secondary);
+}
+
+.text-secondary-light {
+  color: var(--color-secondary-light);
+}
+
+.text-tertiary {
+  color: var(--color-tertiary);
+}
+
+.text-tertiary-light {
+  color: var(--color-tertiary-light);
+}
+
+.text-critical {
+  color: var(--color-critical);
+}
+
+.text-critical-light {
+  color: var(--color-critical-light);
+}
+
+/* Text size / weight / layout helpers */
+.text-xs {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.text-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.text-base {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.font-normal {
+  font-weight: 400;
+}
+
+.font-medium {
+  font-weight: 500;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.flex-1 {
+  flex: 1 1 0%;
+}
+
+.shrink-0 {
+  flex-shrink: 0;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.mt-0\.5 {
+  margin-top: 0.125rem;
+}
+
+.mt-1 {
+  margin-top: 0.25rem;
+}
+
+.mt-2 {
+  margin-top: 0.5rem;
+}
+
+.mt-4 {
+  margin-top: 1rem;
+}
+
+.mt-auto {
+  margin-top: auto;
+}
+
+/* Ambient glow utilities */
+.shadow-glow-primary {
+  box-shadow: var(--shadow-glow-primary);
+}
+
+.shadow-glow-critical {
+  box-shadow: var(--shadow-glow-critical);
+}
+
+.shadow-glow-secondary {
+  box-shadow: var(--shadow-glow-secondary);
+}
+
+.shadow-glow-tertiary {
+  box-shadow: var(--shadow-glow-tertiary);
+}
+
+/* Animations */
+.animate-fade-in {
+  animation: var(--animate-fade-in);
+}
+
+.animate-pulse {
+  animation: var(--animate-pulse);
+}
+
+.animate-spin {
+  animation: var(--animate-spin);
+}
+
+/* Material Symbols icon glyph */
+.icon-glyph {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  direction: ltr;
+  flex-shrink: 0;
+  user-select: none;
+  font-feature-settings: 'liga';
+  font-variation-settings: 'FILL' 0, 'wght' 400;
+}
+
+.icon-glyph--filled {
+  font-variation-settings: 'FILL' 1, 'wght' 400;
+}
+
+.icon-glyph--rot90 {
+  transform: rotate(90deg);
+}

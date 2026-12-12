@@ -1,17 +1,25 @@
-import dormChainArtifact from '../blockchain/dormChainArtifact.json';
 import {
   AUTO_RELOCK_MS,
   AUTO_TRAFFIC_INTERVAL_MS,
   DASHBOARD_OPERATOR,
   ROLES,
   ROLE_VALUES,
-} from '../config/constants';
-import { generateCardUid, generateId, sha256Hex } from '../utils/ids';
-import { sanitizeDate, sanitizeEnum, sanitizeName, sanitizePhone } from '../utils/sanitize';
-import { ServiceError } from './contract';
-import { createHardhatClient, DEFAULT_RPC_URL, toBytes32Hash, wrapRpcError } from './hardhatClient';
-import { createSeedState } from './mockData';
-import { sendToTerminal } from './SimulationService';
+} from '../config/constants.js';
+import { getConfig } from '../config/runtime.js';
+import { generateCardUid, generateId, sha256Hex } from '../utils/ids.js';
+import { sanitizeDate, sanitizeEnum, sanitizeName, sanitizePhone } from '../utils/sanitize.js';
+import { ServiceError } from './contract.js';
+import {
+  createHardhatClient,
+  DEFAULT_RPC_URL,
+  getCachedArtifact,
+  toBytes32Hash,
+  wrapRpcError,
+} from './hardhatClient.js';
+import { createSeedState } from './mockData.js';
+import { sendToTerminal } from './SimulationService.js';
+
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
 const randomBetween = (min, max) => min + Math.random() * (max - min);
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
@@ -41,7 +49,7 @@ function createInitialHardhatState() {
     ledger: {
       network: HARDHAT_NETWORK_LABEL,
       blockNumber: 0,
-      contractAddress: dormChainArtifact?.address ?? '0x0000000000000000000000000000000000000000',
+      contractAddress: getCachedArtifact()?.address ?? ZERO_ADDRESS,
       pingMs: 0,
       lastFlush: null,
     },
@@ -60,7 +68,7 @@ function createInitialHardhatState() {
  *   registrasi/pencabutan hash kartu NFC, serta pembacaan riwayat log) dieksekusi
  *   langsung pada smart contract `DormChainAudit` di jaringan Hardhat lokal.
  *
- * @implements {import('./contract').DataSource}
+ * @implements {import('./contract.js').DataSource}
  */
 export class HardhatDataSource {
   capabilities = Object.freeze({ simulation: true });
@@ -78,7 +86,7 @@ export class HardhatDataSource {
   #lastErrorToastAt = 0;
   #methodByChainId = new Map();
 
-  constructor(rpcUrl = DEFAULT_RPC_URL) {
+  constructor(rpcUrl = getConfig().rpcUrl || DEFAULT_RPC_URL) {
     this.#state = createInitialHardhatState();
     this.#client = createHardhatClient(rpcUrl);
   }
@@ -301,7 +309,7 @@ export class HardhatDataSource {
           direction,
           method,
           syncMode,
-          txHash: meta?.txHash ?? this.#client.getArtifact().address,
+          txHash: meta?.txHash ?? this.#client.getCachedArtifact()?.address ?? ZERO_ADDRESS,
           blockNumber: meta?.blockNumber ?? this.#state.ledger.blockNumber,
         });
       }
