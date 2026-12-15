@@ -9,14 +9,14 @@ Dokumen ini disusun sebagai acuan terpusat untuk kebutuhan **pengujian dosen**, 
 | Informasi | Detail |
 | :--- | :--- |
 | **URL Repository (`origin`)** | `https://github.com/Alsragy/SmartDoor_NFC.git` |
-| **Branch Lokal Aktif** | `Alternative` *(branch lain di remote: `main`, `big-update`)* |
-| **Kontributor Terdeteksi di Riwayat Git** | `Alsragy` (9 commit), `Altair` (1 commit) |
-| **Struktur Monorepo** | `blockchain/` (Hardhat + Solidity), `backend/` (Node.js Gateway + MQTT Sim), `frontend/` (React + Vite) |
+| **Branch Lokal Aktif** | `No-React-Fix` *(branch lain di repositori: `Alternative`, `main`, `remove_react_tailwind_vite`)* |
+| **Kontributor Terdeteksi di Riwayat Git** | `Alsragy` (16 commit), `Altair` (1 commit) |
+| **Struktur Monorepo** | `blockchain/` (Hardhat + Solidity), `backend/` (Node.js Gateway + MQTT Sim), `frontend/` (Vanilla HTML5 + Pure CSS3 + Native ES Modules + Node.js Live Server) |
 
 ### Catatan Kondisi Git Saat Ini & Alur Push Mingguan
-Pada pemeriksaan workspace di branch `Alternative`, terdapat perubahan dan file baru yang belum di-*commit* ke remote (antara lain folder `backend/`, `frontend/src/services/BackendDataSource.js`, pembaruan `README.md`, `blockchain/scripts/deploy.js`, `frontend/.env.example`, `frontend/src/services/dataSource.js`, dan `frontend/src/blockchain/dormChainArtifact.json`).
+Pada branch aktif `No-React-Fix`, seluruh migrasi arsitektur frontend ke **Vanilla HTML5, Pure CSS3, Native ES Modules, dan pure Node.js live HTML server (`frontend/server.js`)** sudah terintegrasi (penghapusan React, ReactDOM, Vite, dan Tailwind CSS; pembaruan `frontend/package.json`, `frontend/index.html`, `frontend/styles/*`, `frontend/src/app.js`, halaman & komponen `.js`, serta pembaruan `README.md` dan `frontend/README.md`).
 
-Agar riwayat commit tetap aktif sesuai ketentuan minimal 1x push per anggota per minggu sejak Checkpoint 2, gunakan alur standar berikut sebelum presentasi/pengumpulan:
+Agar riwayat commit tetap aktif sesuai ketentuan minimal 1x push per anggota per minggu sejak Checkpoint 2, gunakan alur standar berikut setiap kali ada pembaruan sebelum presentasi/pengumpulan:
 
 ```powershell
 # 1. Cek status perubahan lokal
@@ -27,10 +27,10 @@ git status
 git add .
 
 # 3. Commit dengan pesan deskriptif per fitur/stage
-git commit -m "feat(gateway): integrasi backend MQTT simulator, SHA-256, dan Hardhat signer"
+git commit -m "docs: perbarui DOCME sesuai implementasi frontend Vanilla HTML/CSS/JS"
 
 # 4. Push ke branch aktif di GitHub
-git push origin Alternative
+git push origin No-React-Fix
 ```
 
 > **Tip Pembuktian Aktivitas Git untuk Dosen/Auditor:** Jalankan `git log --oneline --graph --all` atau buka tab **Insights -> Contributors / Commits** di GitHub untuk memverifikasi frekuensi push tiap anggota per minggu.
@@ -42,13 +42,14 @@ git push origin Alternative
 ### 2.1 System Architecture Diagram
 
 DormChain menggunakan arsitektur **3-Lapis (*Three-Tier*)**:
-1. **Lapis Presentasi (`frontend/`)**: Dashboard Web berbasis React 19 + Vite + Tailwind CSS v4.
+1. **Lapis Presentasi (`frontend/`)**: Dashboard Web berbasis **Vanilla HTML5 + Pure CSS3 (`frontend/styles/`) + Vanilla JavaScript Native ES Modules (`frontend/src/app.js`)**, disajikan langsung oleh **pure Node.js live HTML server (`frontend/server.js`)** tanpa langkah *build*/*bundler*.
 2. **Lapis Gateway & IoT Simulation (`backend/`)**: Server Node.js (Express REST + SSE), Simulator Broker MQTT *in-process*, Hashing SHA-256 (`node:crypto`), dan antrean penandatanganan transaksi blockchain (*FIFO Write Queue*).
 3. **Lapis Immutable Ledger (`blockchain/`)**: Node EVM lokal Hardhat (`chainId: 31337`) yang menjalankan smart contract `DormChainAudit.sol`.
 
 ```mermaid
 flowchart TD
-    UI["Web Dashboard React 19 (frontend/)"]
+    SRV["Node.js Live HTML Server (frontend/server.js: static, /api/config, /vendor/ethers.js, /api/terminal-log)"]
+    UI["Web Dashboard Vanilla HTML/CSS/JS (frontend/src/app.js + #app-root/#modal-root/#toast-root)"]
     ADAPTER["DataSource Adapter (BackendDataSource / HardhatDataSource / SimulationService)"]
     API["Express REST API & SSE /api/events (backend/src/routes/api.js)"]
     GW["GatewayService (Orkestrasi, Store-and-Forward, Validasi Kuota)"]
@@ -58,7 +59,8 @@ flowchart TD
     EVM["Hardhat Local Blockchain RPC 127.0.0.1:8545 (chainId 31337)"]
     SC["Smart Contract DormChainAudit.sol (Append-Only Ledger)"]
 
-    UI <-->|"useSyncExternalStore"| ADAPTER
+    SRV -->|"HTML5, Pure CSS3, Native ESM, Config"| UI
+    UI <-->|"dataSource.subscribe() & DOM"| ADAPTER
     ADAPTER <-->|"HTTP REST & SSE Stream"| API
     API <--> GW
     GW <-->|"dormchain/doors/+/nfc, /cmd, /ack, /whitelist"| MQTT
@@ -177,7 +179,10 @@ Smart contract menyimpan data secara *append-only* menggunakan Solidity `0.8.24`
 
 ---
 
-#### C. Struktur Data Kontrak Frontend (`frontend/src/services/contract.js`)
+#### C. Struktur Data Kontrak Frontend (`frontend/src/services/contract.js` & `frontend/server.js`)
+
+Server live HTML menyediakan konfigurasi runtime melalui `GET /api/config`:
+- **`RuntimeConfig`**: `{ dataSource ('backend' | 'hardhat' | 'simulation'), rpcUrl, apiUrl }`
 
 UI hanya berkomunikasi melalui kontrak interface `DataSource` dengan tipe objek utama berikut:
 
@@ -209,7 +214,7 @@ Proyek dibangun secara bertahap dalam 6 stage berikut:
 
 #### Stage 2 — Lapis Kriptografi Privasi SHA-256 & Sanitasi Input (`backend/src/utils/` & `frontend/src/utils/`)
 - Menerapkan [crypto.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/backend/src/utils/crypto.js) berbasis modul native `node:crypto` (`sha256Hex`, `toBytes32Hash`, `sha256Bytes32`) untuk mengubah UID kartu MIFARE mentah menjadi format `bytes32` (`0x` + 64 karakter hex) sebelum dikirim ke smart contract.
-- Menerapkan [sanitize.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/backend/src/utils/sanitize.js) di backend maupun frontend untuk membuang karakter kontrol/markup pada input nama, nomor telepon, tanggal, dan enum kamar/role.
+- Menerapkan [sanitize.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/backend/src/utils/sanitize.js) di backend maupun [sanitize.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/utils/sanitize.js) di frontend (`sanitizeText`, `sanitizeName`, `sanitizePhone`, `sanitizeSearch`, `sanitizeEnum`, `sanitizeDate`, `validateEnrollmentForm`, serta `escapeHtml` untuk proteksi XSS di Vanilla DOM).
 
 #### Stage 3 — Simulator Broker MQTT & Topik IoT (`backend/src/mqtt/mqttBrokerSim.js`)
 - Membangun broker MQTT *in-process* (`MqttBrokerSimulator`) yang mendukung pola *publish/subscribe* standar IoT, pencocokan wildcard (`+` dan `#` lewat `matchMqttTopic`), penyimpanan *retained message*, saklar putus/sambung broker (`setConnected`), serta pencatatan 100 paket terakhir untuk diaudit lewat endpoint `GET /api/mqtt/messages`.
@@ -219,14 +224,16 @@ Proyek dibangun secara bertahap dalam 6 stage berikut:
 - Mengimplementasikan [gatewayService.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/backend/src/services/gatewayService.js) untuk menghubungkan event MQTT ke smart contract, menangani logika *store-and-forward* (`localQueue` -> `recordOfflineBatch` maksimal 50 item per transaksi saat pulih), *auto-relock* solenoid 5 detik, sesi pendaftaran reader NFC 30 detik, dan *health polling* RPC tiap 5 detik.
 - Menyediakan REST API dan aliran real-time **Server-Sent Events (SSE)** pada `/api/events` di [api.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/backend/src/routes/api.js).
 
-#### Stage 5 — Web Dashboard React & Pola Adapter `DataSource` (`frontend/`)
-- Merancang antarmuka [contract.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/services/contract.js) dan pemilih mode [dataSource.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/services/dataSource.js) sehingga UI bisa berpindah mode lewat `.env` (`backend` sebagai mode default utama, `hardhat` untuk koneksi RPC langsung dari browser, atau `simulation` untuk demo *in-memory* murni).
-- Menghubungkan UI dengan backend melalui [BackendDataSource.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/services/BackendDataSource.js) menggunakan `EventSource` SSE dan `useSyncExternalStore` di [DormChainContext.jsx](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/context/DormChainContext.jsx).
-- Membangun 4 halaman operasional (`OverviewPage`, `DoorControlPage`, `UsersPage`, `AuditLogPage`) beserta komponen kontrol simulasi (`InternetToggle`, `OfflineBanner`, `LocalQueuePanel`, `DevPanel`).
+#### Stage 5 — Web Dashboard Vanilla HTML/CSS/JS, Live Server Node.js & Pola Adapter `DataSource` (`frontend/`)
+- Membangun [server.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/server.js) menggunakan modul bawaan Node.js (`node:http`, `node:fs`, `node:path`, `node:url`) tanpa Vite maupun *bundler*: melayani berkas statis dengan proteksi *path traversal* & pemblokiran berkas sensitif, menyediakan `GET /api/config` (membaca `PORT`, `DATA_SOURCE`, `API_URL`, `RPC_URL` dari `.env` / `process.env`), menyajikan `ethers.min.js` melalui `GET /vendor/ethers.js`, dan mencetak log simulasi berwarna ANSI via `POST /api/terminal-log`.
+- Merancang antarmuka [contract.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/services/contract.js) dan pemilih mode asinkron [dataSource.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/services/dataSource.js) (`loadConfig()`, `createDataSource()`, `initDataSource()`) agar UI dapat beralih mode (`backend` sebagai default `.env`, `hardhat` via `/vendor/ethers.js` + `fetch('/src/blockchain/dormChainArtifact.json')`, atau `simulation` *in-memory*) tanpa `import.meta.env`.
+- Menghubungkan UI Vanilla JS dengan backend melalui [BackendDataSource.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/services/BackendDataSource.js) (`EventSource` SSE) dan `dataSource.subscribe()` di [app.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/app.js) dengan hash router (`#/overview`, `#/doors`, `#/users`, `#/audit`) serta tiga mount container terpisah (`#app-root`, `#modal-root`, `#toast-root`) di [index.html](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/index.html) agar modal dan input tetap stabil saat pembaruan latar belakang.
+- Membangun arsitektur **Pure CSS3** modular (*Obsidian Telemetry*) di `frontend/styles/` ([tokens.css](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/styles/tokens.css), [base.css](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/styles/base.css), [layout.css](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/styles/layout.css), [components.css](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/styles/components.css)) serta 4 halaman operasional ([OverviewPage.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/pages/OverviewPage.js), [DoorControlPage.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/pages/DoorControlPage.js), [UsersPage.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/pages/UsersPage.js), [AuditLogPage.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/frontend/src/pages/AuditLogPage.js)) dan 32 komponen modular di `frontend/src/components/`.
 
-#### Stage 6 — Verifikasi & Pengujian Terautomasi (`blockchain/test/` & `backend/test/`)
+#### Stage 6 — Verifikasi & Pengujian Terautomasi (`blockchain/test/`, `backend/test/`, & QA Frontend)
 - **Smart Contract Test ([DormChainAudit.test.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/blockchain/test/DormChainAudit.test.js))**: Menguji 5 skenario inti (pencatatan `REALTIME`, `recordOfflineBatch` + paginasi, registrasi/pencabutan hash kartu, penolakan akun `intruder`, dan penolakan input tidak valid / melebihi `MAX_BATCH_SIZE`).
 - **Backend Test ([backend.test.js](file:///d:/Installed%20Apps/Github_Project/SmartDoor_NFC/backend/test/backend.test.js))**: Menguji determinisme SHA-256, wildcard & retained message MQTT, serta integrasi REST API lengkap (`/api/health`, `/api/hash/sha256`, `/api/doors/101/unlock`, skenario internet OFF -> tap -> internet ON batch sync, sesi reader NFC -> register -> revoke, dan inspeksi `/api/mqtt/messages`).
+- **Verifikasi Frontend Vanilla HTML/CSS/JS**: Menguji endpoint HTTP `frontend/server.js` (`/`, `/api/config`, `/vendor/ethers.js`, `/styles/*.css`, `/api/terminal-log`, blokir *path traversal*), memastikan 0 sisa React/Vite/Tailwind/JSX, 100% relative import `.js` valid, bebas raw `innerHTML`, serta verifikasi E2E alur bisnis pada 4 halaman di browser.
 
 ---
 
@@ -239,7 +246,7 @@ Susunan slide yang disarankan (10 slide padat dan berorientasi audiens dosen, au
 1. **Slide 1 — Judul & Identitas Proyek**: *DormChain: SmartDoor NFC & Local EVM Audit Ledger* + link GitHub `https://github.com/Alsragy/SmartDoor_NFC.git` + daftar anggota tim.
 2. **Slide 2 — Latar Belakang & Masalah**: Risiko manipulasi log akses konvensional, ketergantungan penuh pada internet (pintu macet/log hilang saat Wi-Fi mati), dan privasi UID kartu fisik.
 3. **Slide 3 — Solusi & Mandatory Components**: Pemetaan 7 komponen wajib (Hardhat, Solidity, MQTT Simulation, SHA-256, Node.js Backend, Web Dashboard, Active Git Repo).
-4. **Slide 4 — Arsitektur Sistem (3-Lapis)**: Diagram alir `Dashboard React <-> Node.js Gateway (MQTT + SHA-256 + FIFO Signer) <-> Hardhat EVM`.
+4. **Slide 4 — Arsitektur Sistem (3-Lapis)**: Diagram alir `Dashboard Vanilla HTML/CSS/JS <-> Node.js Gateway (MQTT + SHA-256 + FIFO Signer) <-> Hardhat EVM`.
 5. **Slide 5 — Desain Smart Contract & Keamanan Audit**: Penjelasan `DormChainAudit.sol` (*append-only*, `onlyAuthorized`, `bytes32 cardUidHash`, `deviceTimestamp` vs `blockTimestamp`).
 6. **Slide 6 — Mekanisme Privasi SHA-256 & Protokol MQTT**: Transformasi UID MIFARE (`04:A2:8F:9C`) -> SHA-256 `bytes32` dan peta topik `dormchain/doors/{roomId}/*`.
 7. **Slide 7 — Struktur Data & Aturan Bisnis**: Skema `AccessRecord`, `DoorNode`, `Credential`, `QueuedEvent`, kuota per pintu (`1 Penghuni, 2 Admin`), dan *fail-safe* baterai UPS `< 20%`.
@@ -255,7 +262,7 @@ Pastikan sebelum demo dimulai, keempat proses lokal sudah berjalan:
 1. Terminal 1: `cd blockchain; npx hardhat node`
 2. Terminal 2: `cd blockchain; npx hardhat run scripts/deploy.js --network localhost`
 3. Terminal 3: `cd backend; npm run dev`
-4. Terminal 4: `cd frontend; npm run dev` -> buka `http://localhost:5173` di browser.
+4. Terminal 4: `cd frontend; node server.js` *(atau `npm start` / `npm run dev`)* -> buka `http://localhost:5173` di browser. *(Untuk demo cepat tanpa backend & Hardhat, cukup jalankan `$env:DATA_SOURCE="simulation"; node server.js` di folder `frontend/`.)*
 
 Ikuti urutan arahan teks di UI berikut saat melakukan demo langsung:
 
@@ -276,7 +283,7 @@ Ikuti urutan arahan teks di UI berikut saat melakukan demo langsung:
 4. Pada dialog konfirmasi **`Buka Pintu Kamar 101?`**, tunjukkan detail kamar, sinyal node, dan baterai UPS, lalu klik **`Ya, Buka Pintu`**.
 5. Amati langsung pada kartu kamar `101`:
    - Muncul notifikasi toast sukses berisi potongan **`txHash`**.
-   - Status pada kartu berubah menjadi **`Solenoid Terbuka`** dengan keterangan **`Auto-relock 5 detik`** dan tombol berubah menjadi **`Pintu Terbuka`** (terkunci sementara).
+   - Status pada kartu berubah menjadi **`Solenoid Terbuka`** dengan keterangan **`Auto-relock dalam 5 detik`** (menghitung mundur) dan tombol berubah menjadi **`Pintu Terbuka (5 dtk)`** (nonaktif sementara).
    - Tunggu 5 detik tanpa menyentuh apa pun: kartu otomatis kembali menjadi **`Solenoid Terkunci`**.
 
 #### Tahap 3 — Demo Pemulihan Node Offline Tunggal (`Ping Node`)
@@ -311,7 +318,7 @@ Ikuti urutan arahan teks di UI berikut saat melakukan demo langsung:
    - *(Opsional untuk menunjukkan timeout ke penguji: jelaskan jika dibiarkan 30 detik akan muncul layar `Waktu tunggu habis` dengan tombol `Coba Lagi`).*
    - Klik tombol **`Simulasikan Tap Sukses`**.
 6. Tunjukkan layar **`Kredensial aktif`**: tampilkan **UID kartu**, **UID hash** (hasil SHA-256), dan **Tx hash** transaksi smart contract, lalu klik **`Selesai`**.
-7. *(Opsional uji pencabutan/revoke)*: Cari baris **`Dewi Anggraini`** di tabel, klik ikon/tombol cabut akses pada baris tersebut, lalu klik **`Ya, Cabut Akses`** pada dialog konfirmasi untuk memperlihatkan perubahan status menjadi **`Dicabut`** (*revoked*).
+7. *(Opsional uji pencabutan/revoke)*: Cari baris **`Dewi Anggraini`** di tabel, klik tombol **`Cabut Akses`** pada baris tersebut, lalu klik **`Ya, Cabut Akses`** pada dialog konfirmasi untuk memperlihatkan perubahan status menjadi **`Dicabut`** (*revoked*).
 
 #### Tahap 6 — Pembuktian Audit Blockchain (`Log Audit & Blockchain`)
 1. Klik menu navigasi kiri **`Log Audit & Blockchain`** (`#/audit`).
